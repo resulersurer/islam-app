@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/manrope';
 import './styles.css';
+import { useCloudPlan, useSession } from './account.js';
+import { MemberAccount, SignIn } from './components/Account.jsx';
 import { Calendar } from './components/Calendar.jsx';
 import { Guide } from './components/Guide.jsx';
 import { Goals, Settings } from './components/Personal.jsx';
@@ -16,6 +18,7 @@ const pages = {
   takvim: { label: 'Hicrî Takvim', icon: 'calendar' },
   rehber: { label: 'Yıllık Rehber', icon: 'book' },
   hedefler: { label: 'Hedeflerim', icon: 'target' },
+  hesap: { label: 'Hesabım', icon: 'shield' },
   ayarlar: { label: 'Ayarlar', icon: 'settings' },
 };
 
@@ -101,10 +104,24 @@ function Sidebar({ path, today, menuOpen, closeMenu, sidebarRef }) {
 }
 
 function App() {
+  const guest = usePlanData();
+  const session = useSession();
+  const user = session.data?.user;
+  if (user) return <MemberWorkspace key={user.id} user={user} guest={guest.data} refreshSession={session.refetch} />;
+  return <Workspace {...guest} account={<SignIn refreshSession={session.refetch} sessionPending={session.isPending} />} />;
+}
+
+function MemberWorkspace({ user, guest, refreshSession }) {
+  const cloud = useCloudPlan();
+  return <Workspace data={cloud.snapshot?.plan} update={cloud.update} warning={cloud.warning}
+    retry={cloud.retry} syncing={cloud.pending} member points={cloud.snapshot?.points.total}
+    account={<MemberAccount user={user} cloud={cloud} guest={guest} refreshSession={refreshSession} />} />;
+}
+
+function Workspace({ data, update, warning, account, retry, syncing, points, member = false }) {
   const [route, setRoute] = useState(readRoute);
   const [today, setToday] = useState(localDay);
   const [menuOpen, setMenuOpen] = useState(false);
-  const { data, update, warning } = usePlanData();
   const main = useRef(null);
   const sidebar = useRef(null);
   const menuButton = useRef(null);
@@ -155,7 +172,7 @@ function App() {
   }
 
   function updateDay(date, change) {
-    update((previous) => {
+    return update((previous) => {
       const day = change(previous.days[date] ?? emptyDay);
       const days = { ...previous.days };
       if (day.note || Object.keys(day.checks).length) days[date] = day;
@@ -165,13 +182,15 @@ function App() {
   }
   const selectDate = (path, date) => { window.location.hash = '#/' + path + '/' + date; };
   const date = route.date ?? today;
+  const waitsForPlan = !data && ['', 'takip', 'hedefler', 'ayarlar'].includes(route.path);
   const screens = {
     '': <Dashboard today={today} data={data} updateDay={updateDay} selectEvent={(day) => selectDate('takvim', day)} />,
-    takip: <Tracker today={today} date={date} data={data} updateDay={updateDay} selectDate={(day) => selectDate('takip', day)} />,
+    takip: <Tracker today={today} date={date} data={data} updateDay={updateDay} member={member} selectDate={(day) => selectDate('takip', day)} />,
     takvim: <Calendar today={today} date={date} selectDate={(day) => selectDate('takvim', day)} />,
     rehber: <Guide today={today} />,
     hedefler: <Goals today={today} data={data} update={update} />,
-    ayarlar: <Settings today={today} data={data} update={update} />,
+    ayarlar: <Settings today={today} data={data} update={update} member={member} />,
+    hesap: account,
   };
   return <div className="app-shell">
     <Sidebar path={route.path} today={today} menuOpen={menuOpen} closeMenu={closeMenu} sidebarRef={sidebar} />
@@ -183,13 +202,19 @@ function App() {
             onClick={() => setMenuOpen(!menuOpen)}><Icon name="menu" size={21} /></button>
           <span className="topbar-page">{pages[route.path].label}</span>
         </div>
+        <div className="toolbar">
         <a className="topbar-date" href="#/takvim" aria-label={'Bugünün takvimi, ' + formatDay(today)}>
           <Icon name="calendar" size={16} /><span className="desktop-date">{formatDay(today)}</span><span className="compact-date">{formatDay(today, 'short')}</span>
         </a>
+        <a className="topbar-account" href="#/hesap"><Icon name={member ? 'sparkles' : 'shield'} size={15} />
+          {member ? points === undefined ? 'Hesabım' : points + ' puan' : 'Giriş yap'}</a>
+        </div>
       </div></header>
       <main ref={main} tabIndex={-1} className="content">
-        {warning && <div className="notice storage-warning" role="alert"><Icon name="info" />{warning}</div>}
-        {screens[route.path]}
+        {warning && <div className="notice storage-warning sync-notice" role="alert"><Icon name="info" /><span>{warning}</span>
+          {retry && <button type="button" className="button button-neutral" onClick={retry}>Tekrar dene</button>}</div>}
+        {syncing && !warning && <p className="account-message" role="status">Hesapla eşitleniyor…</p>}
+        {waitsForPlan ? <p className="account-message" role="status">{warning ? 'Plan açılmadı.' : 'Planın yükleniyor…'}</p> : screens[route.path]}
       </main>
     </div>
   </div>;

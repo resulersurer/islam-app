@@ -120,7 +120,7 @@ export function Goals({ today, data, update }) {
   </>;
 }
 
-export function Settings({ data, today, update }) {
+export function Settings({ data, today, update, member }) {
   const fileInput = useRef(null);
   const [backup, setBackup] = useState(null);
   const [status, setStatus] = useState('');
@@ -160,8 +160,8 @@ export function Settings({ data, today, update }) {
         </div>
       </section>
       <section className="panel backup-panel">
-        <PanelHeading title="Verilerin ve yedekler" subtitle="Kayıtların bu tarayıcıda saklanır." ><IconTile name="shield" /></PanelHeading>
-        <p>Tarayıcı verilerini temizlemeden veya başka bir cihaza geçmeden önce bir yedek indirebilirsin. Dosya notlarını, işaretlemelerini, hedeflerini ve ayarlarını içerir.</p>
+        <PanelHeading title="Verilerin ve yedekler" subtitle={member ? 'Kayıtların hesabında saklanır.' : 'Kayıtların bu tarayıcıda saklanır.'}><IconTile name="shield" /></PanelHeading>
+        <p>{member ? 'Hesap verilerinin bir kopyasını indirebilirsin.' : 'Tarayıcı verilerini temizlemeden veya başka bir cihaza geçmeden önce bir yedek indirebilirsin.'} Dosya notlarını, işaretlemelerini, hedeflerini ve ayarlarını içerir.</p>
         <button type="button" className="button button-primary" onClick={exportBackup}><Icon name="download" size={17} /> Yedek indir</button>
         <input ref={fileInput} type="file" accept=".json,application/json" hidden onChange={readBackup} />
         <button type="button" className="button button-neutral" onClick={() => fileInput.current.click()}><Icon name="upload" size={17} /> Yedek yükle</button>
@@ -171,10 +171,10 @@ export function Settings({ data, today, update }) {
     {backup && <Modal title="Yedeği yükle" onClose={() => setBackup(null)}>
       <p className="modal-message">Dosyadaki kayıtlar mevcut planın, notların ve hedeflerin yerine geçecek.</p>
       <div className="modal-actions"><button type="button" className="button button-neutral" onClick={() => setBackup(null)}>Vazgeç</button>
-        <button type="button" className="button button-primary" onClick={() => {
-          const saved = update(() => backup);
+        <button type="button" className="button button-primary" onClick={async () => {
           setBackup(null);
-          setStatus(saved ? 'Yedek yüklendi.' : 'Yedek bu oturuma yüklendi. Tarayıcıya kaydedilemedi.');
+          const saved = await update(() => backup);
+          setStatus(saved ? 'Yedek yüklendi.' : 'Yedek henüz kaydedilemedi.');
         }}>Yedeği yükle</button></div>
     </Modal>}
   </>;

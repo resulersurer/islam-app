@@ -463,3 +463,16 @@ textarea::placeholder, input::placeholder { color: #788176; opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; }
 }
+
+.account-form-card { max-width: 475px; padding: 21px; }
+.account-form-card form { margin-top: 16px; }
+.account-message { margin: 12px 0; line-height: 1.6; color: var(--muted); font-size: 13px; }
+.account-import { margin-top: 18px; }
+.account-import .button { margin-top: 12px; }
+.sync-notice { justify-content: space-between; }
+.sync-notice > span { flex: 1; }
+.topbar-account { display: inline-flex; align-items: center; gap: 5px; color: #fffefa; background: #2b5946; border-radius: 8px; min-height: 34px; padding: 0 9px; font-size: 11px; font-weight: 800; white-space: nowrap; }
+.topbar-account:hover { background: #1f4536; }
+@media (max-width: 370px) {
+  .topbar-date { display: none; }
+}

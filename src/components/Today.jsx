@@ -135,7 +135,7 @@ export function Dashboard({ today, data, updateDay, selectEvent }) {
   </>;
 }
 
-export function Tracker({ today, date, data, updateDay, selectDate }) {
+export function Tracker({ today, date, data, updateDay, selectDate, member }) {
   const start = weekStart(date);
   const dateLabel = date === today ? 'Bugün' : formatDay(date, 'weekday');
   const record = data.days[date] ?? emptyDay;
@@ -172,8 +172,11 @@ export function Tracker({ today, date, data, updateDay, selectDate }) {
         <section className="panel journal-panel">
           <PanelHeading title="Günlük not" subtitle="Bu güne sonradan dönüp bakabilirsin."><IconTile name="note" tint="gold" /></PanelHeading>
           <textarea aria-label="Günlük not" maxLength={2000} value={record.note} placeholder="Bugün hatırlamak istediğin ne var?"
-            onChange={(event) => updateDay(date, (previous) => ({ ...previous, note: event.target.value }))} />
-          <div className="journal-foot"><span><Icon name="shield" size={15} /> Bu tarayıcıya kaydedilir</span><span>{record.note.length} / 2000</span></div>
+            onChange={(event) => {
+              const note = event.target.value;
+              updateDay(date, (previous) => ({ ...previous, note }));
+            }} />
+          <div className="journal-foot"><span><Icon name="shield" size={15} /> {member ? 'Hesabına kaydedilir' : 'Bu tarayıcıya kaydedilir'}</span><span>{record.note.length} / 2000</span></div>
         </section>
         <a className="panel small-nav-card" href="#/ayarlar"><IconTile name="settings" /><span><strong>Plan tercihleri</strong><small>İsteğe bağlı adımları düzenle</small></span><Icon name="arrowRight" size={17} /></a>
       </div>
